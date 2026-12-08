@@ -3,28 +3,78 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Attendance & Eligibility Calculator</title>
+    <title>BunkSafe • Attendance Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div class="box">
-    <h2>Attendance &amp; Eligibility Calculator</h2>
+<canvas id="confetti-canvas"></canvas>
 
-    <div class="row">
-        <label for="target">Target %:</label>
-        <input type="number" id="target" min="1" max="100" value="75" />
+<!-- Name Prompt Screen -->
+<div id="welcome-modal" class="modal-backdrop">
+    <div class="modal-box">
+        <p class="eyebrow">BunkSafe</p>
+        <h2>What is your name?</h2>
+        <p class="muted">We will personalize your attendance summary.</p>
+        <form id="name-form">
+            <input type="text" id="user-name-input" placeholder="Your name" required autocomplete="name" />
+            <button type="submit" class="btn-primary full-width">Continue</button>
+        </form>
     </div>
+</div>
 
-    <form id="form" class="row">
-        <input type="text" id="subject" placeholder="Subject" required />
-        <input type="number" id="attended" placeholder="Attended" min="0" required />
-        <input type="number" id="total" placeholder="Total" min="1" required />
-        <button type="submit">Add</button>
+<!-- Main Calculator -->
+<main id="app-container" class="container" style="display: none;">
+    <header class="top-bar">
+        <div>
+            <p class="eyebrow">BunkSafe</p>
+            <h1>Welcome, <span id="display-name">Student</span></h1>
+        </div>
+
+        <div class="top-controls">
+            <label class="target-pill" for="target-input">
+                <span>Target</span>
+                <input type="number" id="target-input" min="1" max="100" value="75" />
+                <span>%</span>
+            </label>
+            <button type="button" id="reset-name-btn" class="btn-ghost" title="Change name">Change Name</button>
+        </div>
+    </header>
+
+    <!-- Overall Summary Card -->
+    <section class="card summary-card">
+        <div class="summary-row">
+            <div>
+                <p class="label">Overall Attendance</p>
+                <h2 id="overall-status-text">No subjects yet</h2>
+                <p id="overall-detail-text" class="muted">Add subjects below to see your status.</p>
+            </div>
+            <div id="overall-percent" class="overall-pct">0%</div>
+        </div>
+        <div id="status-banner" class="message-box" style="display: none;"></div>
+    </section>
+
+    <!-- Add Subject Form -->
+    <form id="attendance-form" class="card form-card">
+        <div class="form-row">
+            <input type="text" id="subject-name" placeholder="Subject name (e.g., DBMS)" required />
+            <input type="number" id="attended-count" placeholder="Attended" min="0" required />
+            <input type="number" id="total-count" placeholder="Total" min="1" required />
+            <button type="submit" class="btn-primary">Add</button>
+        </div>
     </form>
 
-    <p id="overall"></p>
-    <div id="list"></div>
-</div>
+    <!-- Subjects List -->
+    <section>
+        <div class="list-header">
+            <h2>Subjects</h2>
+            <span id="subject-count" class="muted">0 subjects</span>
+        </div>
+        <div id="cards-container" class="subject-list"></div>
+    </section>
+</main>
 
 <script src="script.js"></script>
 </body>
