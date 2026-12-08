@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attendance & Eligibility Calculator</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="box">
+    <h2>Attendance &amp; Eligibility Calculator</h2>
+
+    <div class="row">
+        <label for="target">Target %:</label>
+        <input type="number" id="target" min="1" max="100" value="75" />
+    </div>
+
+    <form id="form" class="row">
+        <input type="text" id="subject" placeholder="Subject" required />
+        <input type="number" id="attended" placeholder="Attended" min="0" required />
+        <input type="number" id="total" placeholder="Total" min="1" required />
+        <button type="submit">Add</button>
+    </form>
+
+    <p id="overall"></p>
+    <div id="list"></div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
