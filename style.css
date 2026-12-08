@@ -38,11 +38,11 @@ body {
     z-index: 50;
 }
 
-/* Modal */
+/* Modals */
 .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.35);
+    background: rgba(15, 23, 42, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -56,7 +56,11 @@ body {
     border-radius: 16px;
     padding: 28px;
     width: 100%;
-    max-width: 380px;
+    max-width: 400px;
+}
+
+.mode-box {
+    max-width: 480px;
 }
 
 .modal-box h2 {
@@ -67,6 +71,46 @@ body {
 .modal-box .muted {
     margin-top: 4px;
     margin-bottom: 18px;
+}
+
+/* Mode Options */
+.mode-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mode-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mode-card:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
+}
+
+.mode-icon {
+    font-size: 1.6rem;
+}
+
+.mode-card strong {
+    font-size: 0.98rem;
+    color: var(--text);
+}
+
+.mode-card p {
+    margin-top: 2px;
+    font-size: 0.82rem;
 }
 
 /* Layout */
@@ -143,6 +187,16 @@ body {
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 20px;
+    margin-bottom: 14px;
+}
+
+.section-title {
+    margin-bottom: 16px;
+}
+
+.section-title h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
 }
 
 /* Summary */
@@ -161,7 +215,7 @@ body {
     color: var(--muted);
 }
 
-.summary-card h2 {
+.summary-card h2, .result-card h2 {
     font-size: 1.25rem;
     font-weight: 700;
     margin-top: 2px;
@@ -202,7 +256,7 @@ body {
     border-color: var(--warn-border);
 }
 
-/* Inputs & Buttons */
+/* Inputs & Form Grids */
 input[type="text"],
 input[type="number"] {
     width: 100%;
@@ -220,6 +274,21 @@ input[type="text"]:focus,
 input[type="number"]:focus {
     border-color: var(--accent);
     background: var(--surface);
+}
+
+.overall-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.overall-form-grid label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
 }
 
 .form-row {
@@ -385,6 +454,9 @@ input[type="number"]:focus {
 }
 
 @media (max-width: 580px) {
+    .overall-form-grid {
+        grid-template-columns: 1fr;
+    }
     .form-row {
         grid-template-columns: 1fr 1fr;
     }

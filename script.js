@@ -1,14 +1,33 @@
 let userName = localStorage.getItem("bunkSafeName") || "";
+let userMode = localStorage.getItem("bunkSafeMode") || ""; // 'overall' or 'subject'
 let subjects = JSON.parse(localStorage.getItem("bunkSafeSubjects")) || [];
 let targetPct = Number(localStorage.getItem("bunkSafeTarget")) || 75;
 
-const welcomeModal = document.getElementById("welcome-modal");
-const nameForm = document.getElementById("name-form");
-const userNameInput = document.getElementById("user-name-input");
+// Overall Mode Cache
+let overallState = JSON.parse(localStorage.getItem("bunkSafeOverallData")) || { att: 0, tot: 0 };
+
+// Modal & Navigation Elements
+const nameModal = document.getElementById("name-modal");
+const modeModal = document.getElementById("mode-modal");
 const appContainer = document.getElementById("app-container");
 const displayName = document.getElementById("display-name");
 const resetNameBtn = document.getElementById("reset-name-btn");
+const switchModeBtn = document.getElementById("switch-mode-btn");
 
+const overallCalcSection = document.getElementById("overall-calculator-section");
+const subjectTrackerSection = document.getElementById("subject-tracker-section");
+
+// Overall Mode Elements
+const overallCalcForm = document.getElementById("overall-calc-form");
+const overallAttInput = document.getElementById("overall-att-input");
+const overallTotInput = document.getElementById("overall-tot-input");
+const overallResultCard = document.getElementById("overall-result-card");
+const overallCalcStatus = document.getElementById("overall-calc-status");
+const overallCalcDetail = document.getElementById("overall-calc-detail");
+const overallCalcPct = document.getElementById("overall-calc-pct");
+const overallCalcBanner = document.getElementById("overall-calc-banner");
+
+// Subject Mode Elements
 const form = document.getElementById("attendance-form");
 const subjectInput = document.getElementById("subject-name");
 const attendedInput = document.getElementById("attended-count");
@@ -16,7 +35,6 @@ const totalInput = document.getElementById("total-count");
 const targetInput = document.getElementById("target-input");
 const cardsContainer = document.getElementById("cards-container");
 const subjectCountEl = document.getElementById("subject-count");
-
 const overallStatusText = document.getElementById("overall-status-text");
 const overallDetailText = document.getElementById("overall-detail-text");
 const overallPercentEl = document.getElementById("overall-percent");
@@ -24,7 +42,7 @@ const statusBanner = document.getElementById("status-banner");
 
 targetInput.value = targetPct;
 
-// Subtle confetti burst
+// Confetti Effect
 const canvas = document.getElementById("confetti-canvas");
 const ctx = canvas.getContext("2d");
 let particles = [];
@@ -83,24 +101,7 @@ function tickConfetti() {
     }
 }
 
-function syncView() {
-    if (userName) {
-        welcomeModal.style.display = "none";
-        appContainer.style.display = "flex";
-        displayName.textContent = userName;
-        render();
-    } else {
-        welcomeModal.style.display = "flex";
-        appContainer.style.display = "none";
-    }
-}
-
-function saveAndRender() {
-    localStorage.setItem("bunkSafeSubjects", JSON.stringify(subjects));
-    localStorage.setItem("bunkSafeTarget", String(targetPct));
-    render();
-}
-
+// Attendance Mathematical Calculations
 function evaluateAttendance(attended, total, target) {
     const current = (attended / total) * 100;
     const ratio = target / 100;
@@ -125,13 +126,131 @@ function evaluateAttendance(attended, total, target) {
     };
 }
 
-function render() {
+// App Flow Navigation
+function syncView() {
+    if (!userName) {
+        nameModal.style.display = "flex";
+        modeModal.style.display = "none";
+        appContainer.style.display = "none";
+        return;
+    }
+
+    nameModal.style.display = "none";
+
+    if (!userMode) {
+        modeModal.style.display = "flex";
+        appContainer.style.display = "none";
+        return;
+    }
+
+    modeModal.style.display = "none";
+    appContainer.style.display = "flex";
+    displayName.textContent = userName;
+
+    if (userMode === "overall") {
+        overallCalcSection.style.display = "block";
+        subjectTrackerSection.style.display = "none";
+        if (overallState.tot > 0) {
+            overallAttInput.value = overallState.att;
+            overallTotInput.value = overallState.tot;
+            renderOverallCalc(overallState.att, overallState.tot);
+        }
+    } else {
+        overallCalcSection.style.display = "none";
+        subjectTrackerSection.style.display = "block";
+        renderSubjectTracker();
+    }
+}
+
+function selectMode(mode) {
+    userMode = mode;
+    localStorage.setItem("bunkSafeMode", userMode);
+    syncView();
+}
+
+switchModeBtn.addEventListener("click", () => {
+    userMode = "";
+    localStorage.removeItem("bunkSafeMode");
+    syncView();
+});
+
+// Name Modal Form
+document.getElementById("name-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = document.getElementById("user-name-input").value.trim();
+    if (!val) return;
+    userName = val;
+    localStorage.setItem("bunkSafeName", userName);
+    syncView();
+});
+
+resetNameBtn.addEventListener("click", () => {
+    userName = "";
+    userMode = "";
+    localStorage.removeItem("bunkSafeName");
+    localStorage.removeItem("bunkSafeMode");
+    document.getElementById("user-name-input").value = "";
+    syncView();
+});
+
+// Overall Calculator Execution
+overallCalcForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const att = Number(overallAttInput.value);
+    const tot = Number(overallTotInput.value);
+
+    if (tot <= 0 || att > tot) {
+        alert("Attended classes cannot exceed total classes conducted.");
+        return;
+    }
+
+    overallState = { att, tot };
+    localStorage.setItem("bunkSafeOverallData", JSON.stringify(overallState));
+    renderOverallCalc(att, tot, true);
+});
+
+function renderOverallCalc(att, tot, shouldTriggerConfetti = false) {
+    const pct = ((att / tot) * 100).toFixed(1);
+    const info = evaluateAttendance(att, tot, targetPct);
+    const tone = info.isSafe ? "safe" : "warn";
+
+    overallResultCard.style.display = "block";
+    overallCalcPct.textContent = `${pct}%`;
+    overallCalcPct.className = `overall-pct ${tone}`;
+    overallCalcDetail.textContent = `${att} attended out of ${tot} total classes (Target: ${targetPct}%)`;
+
+    overallCalcBanner.className = `message-box ${tone}`;
+
+    if (info.isSafe) {
+        overallCalcStatus.textContent = "Eligible 🎉";
+        overallCalcBanner.innerHTML = `
+      <strong>Congratulations, ${escapeHtml(userName)}!</strong> You are well above ${targetPct}%.
+      ${info.canBunk > 0 ? `You can safely bunk up to <strong>${info.canBunk}</strong> class${info.canBunk === 1 ? "" : "es"}.` : "Keep attending to stay safe."}
+    `;
+        if (shouldTriggerConfetti) launchConfetti();
+    } else {
+        overallCalcStatus.textContent = "Shortage Alert ⚠️";
+        overallCalcBanner.innerHTML = `
+      <strong>Heads up, ${escapeHtml(userName)}.</strong> You are below your ${targetPct}% requirement.
+      Attend the next <strong>${info.needAttend}</strong> consecutive class${info.needAttend === 1 ? "" : "es"} to clear shortage.
+    `;
+    }
+}
+
+// Subject-Wise Tracker Execution
+function saveAndRenderSubjectTracker() {
+    localStorage.setItem("bunkSafeSubjects", JSON.stringify(subjects));
+    localStorage.setItem("bunkSafeTarget", String(targetPct));
+    renderSubjectTracker();
+}
+
+function renderSubjectTracker() {
     cardsContainer.innerHTML = "";
     subjectCountEl.textContent = `${subjects.length} subject${subjects.length === 1 ? "" : "s"}`;
 
     if (subjects.length === 0) {
         overallStatusText.textContent = "No subjects added";
-        overallDetailText.textContent = "Enter a subject above to check eligibility.";
+        overallDetailText.textContent = "Enter a subject above to track your eligibility.";
         overallPercentEl.textContent = "0%";
         overallPercentEl.className = "overall-pct";
         statusBanner.style.display = "none";
@@ -183,7 +302,7 @@ function render() {
 
     overallPercentEl.textContent = `${overallPct}%`;
     overallPercentEl.className = `overall-pct ${overallTone}`;
-    overallDetailText.textContent = `${sumAttended} of ${sumTotal} total classes attended (Target ${targetPct}%)`;
+    overallDetailText.textContent = `${sumAttended} of ${sumTotal} total classes attended (Target: ${targetPct}%)`;
 
     statusBanner.style.display = "block";
     statusBanner.className = `message-box ${overallTone}`;
@@ -191,14 +310,14 @@ function render() {
     if (overallInfo.isSafe) {
         overallStatusText.textContent = "Eligible";
         statusBanner.innerHTML = `
-      <strong>Congratulations, ${escapeHtml(userName)}!</strong> Your attendance is above ${targetPct}%.
-      ${overallInfo.canBunk > 0 ? `You can safely bunk <strong>${overallInfo.canBunk}</strong> class${overallInfo.canBunk === 1 ? "" : "es"}.` : "Keep attending to stay eligible."}
+      <strong>Congratulations, ${escapeHtml(userName)}!</strong> Your aggregate is above ${targetPct}%.
+      ${overallInfo.canBunk > 0 ? `You can safely bunk <strong>${overallInfo.canBunk}</strong> class${overallInfo.canBunk === 1 ? "" : "es"}.` : "Keep attending to maintain it."}
     `;
     } else {
         overallStatusText.textContent = "Below Target";
         statusBanner.innerHTML = `
       <strong>Keep going, ${escapeHtml(userName)}.</strong> You are below ${targetPct}%.
-      Attend the next <strong>${overallInfo.needAttend}</strong> consecutive class${overallInfo.needAttend === 1 ? "" : "es"} to get back on track.
+      Attend the next <strong>${overallInfo.needAttend}</strong> consecutive class${overallInfo.needAttend === 1 ? "" : "es"} to clear shortage.
     `;
     }
 }
@@ -220,29 +339,13 @@ function stepClass(id, attended) {
             total: sub.total + 1,
         };
     });
-    saveAndRender();
+    saveAndRenderSubjectTracker();
 }
 
 function removeSubject(id) {
     subjects = subjects.filter((sub) => sub.id !== id);
-    saveAndRender();
+    saveAndRenderSubjectTracker();
 }
-
-nameForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = userNameInput.value.trim();
-    if (!val) return;
-    userName = val;
-    localStorage.setItem("bunkSafeName", userName);
-    syncView();
-});
-
-resetNameBtn.addEventListener("click", () => {
-    localStorage.removeItem("bunkSafeName");
-    userName = "";
-    userNameInput.value = "";
-    syncView();
-});
 
 form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -250,13 +353,8 @@ form.addEventListener("submit", (e) => {
     const attended = Number(attendedInput.value);
     const total = Number(totalInput.value);
 
-    if (!name) return;
-    if (total <= 0) {
-        alert("Total classes must be at least 1.");
-        return;
-    }
-    if (attended > total) {
-        alert("Attended classes cannot be greater than total classes.");
+    if (!name || total <= 0 || attended > total) {
+        alert("Invalid entry: attended cannot exceed total classes conducted.");
         return;
     }
 
@@ -267,17 +365,11 @@ form.addEventListener("submit", (e) => {
         100 >=
         targetPct;
 
-    subjects.push({
-        id: Date.now(),
-        name,
-        attended,
-        total,
-    });
-
+    subjects.push({ id: Date.now(), name, attended, total });
     subjectInput.value = "";
     attendedInput.value = "";
     totalInput.value = "";
-    saveAndRender();
+    saveAndRenderSubjectTracker();
 
     const nowAttended = subjects.reduce((a, s) => a + s.attended, 0);
     const nowTotal = subjects.reduce((a, s) => a + s.total, 0);
@@ -292,7 +384,12 @@ targetInput.addEventListener("change", () => {
     const val = Number(targetInput.value);
     if (val >= 1 && val <= 100) {
         targetPct = val;
-        saveAndRender();
+        localStorage.setItem("bunkSafeTarget", String(targetPct));
+        if (userMode === "overall" && overallState.tot > 0) {
+            renderOverallCalc(overallState.att, overallState.tot);
+        } else {
+            saveAndRenderSubjectTracker();
+        }
     } else {
         targetInput.value = targetPct;
     }

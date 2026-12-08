@@ -12,12 +12,12 @@
 <body>
 <canvas id="confetti-canvas"></canvas>
 
-<!-- Name Prompt Screen -->
-<div id="welcome-modal" class="modal-backdrop">
+<!-- Step 1: Name Onboarding Modal -->
+<div id="name-modal" class="modal-backdrop">
     <div class="modal-box">
         <p class="eyebrow">BunkSafe</p>
         <h2>What is your name?</h2>
-        <p class="muted">We will personalize your attendance summary.</p>
+        <p class="muted">Enter your name to personalize your calculations.</p>
         <form id="name-form">
             <input type="text" id="user-name-input" placeholder="Your name" required autocomplete="name" />
             <button type="submit" class="btn-primary full-width">Continue</button>
@@ -25,12 +25,37 @@
     </div>
 </div>
 
-<!-- Main Calculator -->
+<!-- Step 2: Mode Choice Modal -->
+<div id="mode-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box mode-box">
+        <p class="eyebrow">Choose Calculation Mode</p>
+        <h2>How do you want to calculate?</h2>
+        <p class="muted">Select what fits your requirement right now:</p>
+        <div class="mode-options">
+            <button type="button" class="mode-card" onclick="selectMode('overall')">
+                <div class="mode-icon">📊</div>
+                <div>
+                    <strong>Quick Overall Attendance</strong>
+                    <p class="muted">Enter total attended and total conducted classes across the whole semester directly.</p>
+                </div>
+            </button>
+            <button type="button" class="mode-card" onclick="selectMode('subject')">
+                <div class="mode-icon">📚</div>
+                <div>
+                    <strong>Subject-Wise Tracking</strong>
+                    <p class="muted">Add each subject individually (DBMS, OS, CN) with quick daily check-ins.</p>
+                </div>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Step 3: Main App Container -->
 <main id="app-container" class="container" style="display: none;">
     <header class="top-bar">
         <div>
             <p class="eyebrow">BunkSafe</p>
-            <h1>Welcome, <span id="display-name">Student</span></h1>
+            <h1>Welcome, <span id="display-name">Student</span> 👋</h1>
         </div>
 
         <div class="top-controls">
@@ -39,40 +64,74 @@
                 <input type="number" id="target-input" min="1" max="100" value="75" />
                 <span>%</span>
             </label>
-            <button type="button" id="reset-name-btn" class="btn-ghost" title="Change name">Change Name</button>
+            <button type="button" id="switch-mode-btn" class="btn-ghost">Switch Mode</button>
+            <button type="button" id="reset-name-btn" class="btn-ghost" title="Change name">✏️</button>
         </div>
     </header>
 
-    <!-- Overall Summary Card -->
-    <section class="card summary-card">
-        <div class="summary-row">
-            <div>
-                <p class="label">Overall Attendance</p>
-                <h2 id="overall-status-text">No subjects yet</h2>
-                <p id="overall-detail-text" class="muted">Add subjects below to see your status.</p>
+    <!-- MODE A: QUICK OVERALL CALCULATION -->
+    <section id="overall-calculator-section" class="mode-section" style="display: none;">
+        <div class="card">
+            <div class="section-title">
+                <h2>Overall Attendance Calculator</h2>
+                <p class="muted">Enter your total semester figures for an instant eligibility breakdown.</p>
             </div>
-            <div id="overall-percent" class="overall-pct">0%</div>
+            <form id="overall-calc-form" class="overall-form-grid">
+                <div>
+                    <label for="overall-att-input">Attended Classes</label>
+                    <input type="number" id="overall-att-input" min="0" placeholder="e.g., 85" required />
+                </div>
+                <div>
+                    <label for="overall-tot-input">Total Classes Conducted</label>
+                    <input type="number" id="overall-tot-input" min="1" placeholder="e.g., 110" required />
+                </div>
+                <button type="submit" class="btn-primary">Calculate</button>
+            </form>
         </div>
-        <div id="status-banner" class="message-box" style="display: none;"></div>
+
+        <div id="overall-result-card" class="card result-card" style="display: none;">
+            <div class="summary-row">
+                <div>
+                    <p class="label">Aggregate Result</p>
+                    <h2 id="overall-calc-status">Eligible</h2>
+                    <p id="overall-calc-detail" class="muted"></p>
+                </div>
+                <div id="overall-calc-pct" class="overall-pct">0%</div>
+            </div>
+            <div id="overall-calc-banner" class="message-box"></div>
+        </div>
     </section>
 
-    <!-- Add Subject Form -->
-    <form id="attendance-form" class="card form-card">
-        <div class="form-row">
-            <input type="text" id="subject-name" placeholder="Subject name (e.g., DBMS)" required />
-            <input type="number" id="attended-count" placeholder="Attended" min="0" required />
-            <input type="number" id="total-count" placeholder="Total" min="1" required />
-            <button type="submit" class="btn-primary">Add</button>
-        </div>
-    </form>
+    <!-- MODE B: SUBJECT-WISE TRACKER -->
+    <section id="subject-tracker-section" class="mode-section" style="display: none;">
+        <section class="card summary-card">
+            <div class="summary-row">
+                <div>
+                    <p class="label">Overall Attendance</p>
+                    <h2 id="overall-status-text">No subjects yet</h2>
+                    <p id="overall-detail-text" class="muted">Add subjects below to see your status.</p>
+                </div>
+                <div id="overall-percent" class="overall-pct">0%</div>
+            </div>
+            <div id="status-banner" class="message-box" style="display: none;"></div>
+        </section>
 
-    <!-- Subjects List -->
-    <section>
-        <div class="list-header">
-            <h2>Subjects</h2>
-            <span id="subject-count" class="muted">0 subjects</span>
-        </div>
-        <div id="cards-container" class="subject-list"></div>
+        <form id="attendance-form" class="card form-card">
+            <div class="form-row">
+                <input type="text" id="subject-name" placeholder="Subject name (e.g., DBMS)" required />
+                <input type="number" id="attended-count" placeholder="Attended" min="0" required />
+                <input type="number" id="total-count" placeholder="Total" min="1" required />
+                <button type="submit" class="btn-primary">Add</button>
+            </div>
+        </form>
+
+        <section>
+            <div class="list-header">
+                <h2>Subjects</h2>
+                <span id="subject-count" class="muted">0 subjects</span>
+            </div>
+            <div id="cards-container" class="subject-list"></div>
+        </section>
     </section>
 </main>
 
